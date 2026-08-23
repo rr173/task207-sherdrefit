@@ -1,6 +1,6 @@
 FROM docker.m.daocloud.io/library/golang:1.26.3-bookworm
 
-ENV GOPROXY=https://goproxy.cn,direct
+ENV GOPROXY=https://goproxy.cn,https://proxy.golang.org,direct
 ENV GOSUMDB=sum.golang.google.cn
 ENV CGO_ENABLED=0
 
