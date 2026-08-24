@@ -26,7 +26,14 @@ func NewMatchService(db *store.DB) *MatchService {
 
 // Compute 对批次内全部可匹配陶片两两计算候选拼接边，覆盖式刷新存储。
 func (s *MatchService) Compute(batchID string) ([]model.CandidateEdge, error) {
-	batch, _ := s.batches.Get(batchID)
+	batch, err := s.batches.Get(batchID)
+	if err != nil {
+		return nil, err
+	}
+	if batch == nil {
+		// 批次不存在：返回资源不存在错误，而非空指针崩溃。
+		return nil, model.NewAppError(404, "batch_not_found", "batch not found: "+batchID, model.ErrNotFound)
+	}
 	if batch.Status == model.BatchSealed {
 		return nil, model.NewAppError(409, "batch_sealed", "cannot compute matches on sealed batch", nil)
 	}
