@@ -28,9 +28,29 @@ func (s BatchStatus) Valid() bool {
 	}
 }
 
+// batchTransitions 发掘批次合法的前向状态迁移边。
+// recording → curating → sealed，封存后不可再迁移。
+var batchTransitions = map[BatchStatus]map[BatchStatus]struct{}{
+	BatchRecording: {BatchCurating: {}},
+	BatchCurating:  {BatchSealed: {}},
+}
+
 // CanTransition reports whether a batch may move to the target state.
+// 强制批次状态机边界：recording → curating → sealed，
+// 不允许从记录中直接封存跳过整理（候选匹配与假设整理）阶段。
 func (s BatchStatus) CanTransition(target BatchStatus) bool {
-	return s.Valid() && target.Valid()
+	if !s.Valid() || !target.Valid() {
+		return false
+	}
+	if s == target {
+		return true
+	}
+	edges, ok := batchTransitions[s]
+	if !ok {
+		return false
+	}
+	_, allowed := edges[target]
+	return allowed
 }
 
 // ExcavationBatch 一次发掘批次，是陶片与研究的顶层容器。
