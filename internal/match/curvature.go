@@ -18,7 +18,7 @@ func CurvatureCompat(a, b []float64, lenA, lenB float64) float64 {
 		return 0
 	}
 	ra := resample(a, sampleLen)
-	rb := resample(b, sampleLen)
+	rb := resample(reverse(b), sampleLen)
 	r := pearson(ra, rb)
 	// 拼接边缘互补：反转后正相关才算形状匹配；负相关或不相关都不匹配。
 	shape := math.Max(0, r)
@@ -47,6 +47,15 @@ func resample(src []float64, n int) []float64 {
 		}
 		frac := pos - float64(lo)
 		out[i] = src[lo]*(1-frac) + src[hi]*frac
+	}
+	return out
+}
+
+// reverse 反转曲率序列，用于拼接互补方向对齐。
+func reverse(src []float64) []float64 {
+	out := make([]float64, len(src))
+	for i, v := range src {
+		out[len(src)-1-i] = v
 	}
 	return out
 }

@@ -22,14 +22,6 @@ func wave(n, period int) []float64 {
 	return out
 }
 
-func reverse(in []float64) []float64 {
-	out := make([]float64, len(in))
-	for i, v := range in {
-		out[len(in)-1-i] = v
-	}
-	return out
-}
-
 func TestCurvatureCompatComplementary(t *testing.T) {
 	a := wave(16, 16)
 	b := reverse(a)
