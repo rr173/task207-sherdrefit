@@ -137,10 +137,13 @@ func (s *VersionService) Freeze(id string) (*model.ResearchVersion, error) {
 	if !v.Status.CanFreeze() {
 		return nil, model.ErrInvalidTransition
 	}
-	if _, err := s.versions.SetStatus(id, model.VersionFrozen); err != nil {
+	// 先把批次内既有冻结版本降级为替代版本，再把新版本置为冻结：
+	// 若在冻结新版本之后再 Supersede，会因 WHERE status='frozen' 把刚冻结的新版本一并降级，
+	// 导致当前结论基准（新冻结版本）与旧冻结版本一起变为替代状态。
+	if err := s.versions.Supersede(v.BatchID); err != nil {
 		return nil, err
 	}
-	if err := s.versions.Supersede(v.BatchID); err != nil {
+	if _, err := s.versions.SetStatus(id, model.VersionFrozen); err != nil {
 		return nil, err
 	}
 	return s.versions.Get(id)
