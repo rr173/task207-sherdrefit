@@ -153,8 +153,16 @@ type Conflict struct {
 	CreatedAt   time.Time
 }
 
-// CanonicalPair returns the stored order for an unordered conflict pair.
-func CanonicalPair(a, b string) (string, string) { return a, b }
+// CanonicalPair returns the canonical (stored) order for an unordered conflict
+// pair. The pair (A,B) and (B,A) both map to the same ordered result, so a
+// conflict between the same two hypotheses has a single identity regardless of
+// which direction it was marked from.
+func CanonicalPair(a, b string) (string, string) {
+	if a <= b {
+		return a, b
+	}
+	return b, a
+}
 
 // VersionStatus 研究版本状态。
 type VersionStatus string

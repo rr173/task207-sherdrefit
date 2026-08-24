@@ -106,12 +106,22 @@ type ConflictStore struct {
 // NewConflictStore 构造冲突仓储。
 func NewConflictStore(db *DB) *ConflictStore { return &ConflictStore{db: db} }
 
-// Add 插入一条冲突（幂等：同对假设同类型只存一条）。
+// Add 插入一条冲突（幂等：同一对假设同类型只存一条，与标记方向无关）。
+//
+// 冲突是无方向的：(A,B) 与 (B,A) 必须复用同一条记录。CanonicalPair 已在
+// 调用方归一化两个 ID 的存储顺序，此处仍以无方向匹配作为兜底——即便调用方
+// 传入未归一化的顺序，也不会生成重复冲突。
 func (s *ConflictStore) Add(c *model.Conflict) error {
+	// 先按归一化存储顺序匹配，命中则复用；否则回退到反向匹配。
+	a, b := model.CanonicalPair(c.HypothesisA, c.HypothesisB)
+	c.HypothesisA, c.HypothesisB = a, b
 	var existingID string
 	err := s.db.QueryRow(
-		`SELECT id FROM conflicts WHERE hypothesis_a = ? AND hypothesis_b = ? AND kind = ?`,
-		c.HypothesisA, c.HypothesisB, c.Kind,
+		`SELECT id FROM conflicts
+		  WHERE kind = ?
+		    AND ((hypothesis_a = ? AND hypothesis_b = ?)
+		      OR (hypothesis_a = ? AND hypothesis_b = ?))`,
+		c.Kind, a, b, b, a,
 	).Scan(&existingID)
 	if err == nil {
 		c.ID = existingID

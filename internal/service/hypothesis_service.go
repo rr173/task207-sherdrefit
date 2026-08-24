@@ -204,10 +204,12 @@ func (s *HypothesisService) MarkConflict(hypA, hypB, kind string) (*model.Confli
 	if kind == "" {
 		kind = hypothesis.KindMutualExclusion
 	}
+	// 同一对假设的冲突无方向：(A,B) 与 (B,A) 复用同一条记录。
+	ha, hb := model.CanonicalPair(hypA, hypB)
 	c := &model.Conflict{
 		BatchID:     a.BatchID,
-		HypothesisA: func() string { x, _ := model.CanonicalPair(hypA, hypB); return x }(),
-		HypothesisB: func() string { _, y := model.CanonicalPair(hypA, hypB); return y }(),
+		HypothesisA: ha,
+		HypothesisB: hb,
 		Kind:        kind,
 	}
 	if err := s.conflicts.Add(c); err != nil {

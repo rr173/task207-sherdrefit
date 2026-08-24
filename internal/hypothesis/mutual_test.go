@@ -57,6 +57,32 @@ func TestConflictsDetectsPair(t *testing.T) {
 	}
 }
 
+// TestConflictsCanonicalOrderRegardlessOfInputOrder 确保 (A,B) 与 (B,A)
+// 两条输入产生同一条已归一化冲突，而不生成两个方向不同的记录。
+func TestConflictsCanonicalOrderRegardlessOfInputOrder(t *testing.T) {
+	forward := []*model.Hypothesis{
+		{ID: "h2", BatchID: "b1", Members: []string{"s1", "s2"}},
+		{ID: "h1", BatchID: "b1", Members: []string{"s2", "s3"}},
+	}
+	reverse := []*model.Hypothesis{
+		{ID: "h1", BatchID: "b1", Members: []string{"s2", "s3"}},
+		{ID: "h2", BatchID: "b1", Members: []string{"s1", "s2"}},
+	}
+	cf := Conflicts(forward)
+	cr := Conflicts(reverse)
+	if len(cf) != 1 || len(cr) != 1 {
+		t.Fatalf("expected 1 conflict each direction, got %d / %d", len(cf), len(cr))
+	}
+	if cf[0].HypothesisA != cr[0].HypothesisA || cf[0].HypothesisB != cr[0].HypothesisB {
+		t.Fatalf("conflict identity differs by input order: fwd=%s/%s rev=%s/%s",
+			cf[0].HypothesisA, cf[0].HypothesisB, cr[0].HypothesisA, cr[0].HypothesisB)
+	}
+	if cf[0].HypothesisA > cf[0].HypothesisB {
+		t.Fatalf("conflict pair not stored in canonical order: %s/%s",
+			cf[0].HypothesisA, cf[0].HypothesisB)
+	}
+}
+
 func TestGraphSherdOwners(t *testing.T) {
 	g := NewGraph([]*model.Hypothesis{
 		{ID: "h1", Members: []string{"s1", "s2"}, Status: model.HypothesisConfirmed},

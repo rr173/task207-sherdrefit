@@ -26,10 +26,8 @@ func Conflicts(hypotheses []*model.Hypothesis) []model.Conflict {
 			if a.Status == model.HypothesisMutuallyExclusive || b.Status == model.HypothesisMutuallyExclusive {
 				kind = KindMutualExclusion
 			}
-			ha, hb := a.ID, b.ID
-			if ha > hb {
-				ha, hb = hb, ha
-			}
+			// 同一对假设的冲突无方向，按 ID 字典序归一化以复用同一条记录。
+			ha, hb := model.CanonicalPair(a.ID, b.ID)
 			out = append(out, model.Conflict{
 				BatchID:     a.BatchID,
 				HypothesisA: ha,
