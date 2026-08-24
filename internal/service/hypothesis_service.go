@@ -86,7 +86,10 @@ func (s *HypothesisService) AddMembers(id string, memberIDs []string, expectedVe
 
 // AddEvidence 为假设添加证据；支持性证据把草拟态推进到待证据态。
 func (s *HypothesisService) AddEvidence(hypID, kind, description string, supports bool, sherdRefs []string) (*model.Evidence, error) {
-	h, _ := s.hypotheses.Get(hypID)
+	h, err := s.hypotheses.Get(hypID)
+	if err != nil {
+		return nil, err
+	}
 	if h.Status == model.HypothesisConfirmed || h.Status == model.HypothesisRejected {
 		return nil, model.NewAppError(409, "hypothesis_locked", "cannot add evidence to terminal hypothesis", nil)
 	}

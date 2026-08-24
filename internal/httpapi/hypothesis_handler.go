@@ -78,7 +78,10 @@ func (s *Server) handleAddEvidence(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e, err := s.app.Hypotheses.AddEvidence(r.PathValue("id"), req.Kind, req.Description, req.Supports, req.SherdRefs)
-	_ = err
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
 	writeJSON(w, http.StatusCreated, e)
 }
 

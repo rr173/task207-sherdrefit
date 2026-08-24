@@ -48,9 +48,6 @@ func (s *HypothesisStore) Get(id string) (*model.Hypothesis, error) {
 		`SELECT id, batch_id, name, status, version, created_at, updated_at FROM hypotheses WHERE id = ?`, id)
 	h, err := s.scan(row)
 	if err != nil {
-		if errors.Is(err, model.ErrNotFound) {
-			return nil, nil
-		}
 		return nil, err
 	}
 	members, err := s.members(id)
