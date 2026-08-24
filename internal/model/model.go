@@ -178,7 +178,10 @@ func (s VersionStatus) Valid() bool {
 }
 
 // CanFreeze reports whether a research version may enter the frozen state.
-func (s VersionStatus) CanFreeze() bool { return s.Valid() }
+//
+// 草稿版本不能直接冻结成为结论基准：必须先进入共享态（draft → shared → frozen），
+// 经协作者可见后才可冻结。已冻结版本由 Freeze 的幂等分支处理，不在此判定。
+func (s VersionStatus) CanFreeze() bool { return s == VersionShared }
 
 // ResearchVersion 一次研究版本快照，冻结后不可改写。
 type ResearchVersion struct {

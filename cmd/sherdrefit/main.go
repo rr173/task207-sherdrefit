@@ -206,6 +206,14 @@ func runSmoke(dbPath string) error {
 	if err != nil {
 		return fmt.Errorf("create version v1: %w", err)
 	}
+	// 草稿不能直接冻结，须先进入共享态作为结论基准前置条件
+	v1, err = app.Versions.Share(v1.ID)
+	if err != nil {
+		return fmt.Errorf("share v1: %w", err)
+	}
+	if v1.Status != model.VersionShared {
+		return fmt.Errorf("expected shared v1, got %s", v1.Status)
+	}
 	v1, err = app.Versions.Freeze(v1.ID)
 	if err != nil {
 		return fmt.Errorf("freeze v1: %w", err)
@@ -222,6 +230,10 @@ func runSmoke(dbPath string) error {
 	v2, err := app.Versions.Create(batch.ID, "reconstruction with sherd-e")
 	if err != nil {
 		return fmt.Errorf("create version v2: %w", err)
+	}
+	// 同样须先共享再冻结
+	if _, err := app.Versions.Share(v2.ID); err != nil {
+		return fmt.Errorf("share v2: %w", err)
 	}
 	v2, err = app.Versions.Freeze(v2.ID)
 	if err != nil {
