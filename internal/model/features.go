@@ -84,7 +84,12 @@ func (s *Sherd) HasEdgeFeatures() bool {
 	return len(s.EdgeProfile.Points) >= 3 && s.EdgeProfile.Length > 0
 }
 
-// IsMatchCandidate reports whether a sherd may participate in a candidate computation.
+// IsMatchCandidate reports whether a sherd may participate in a candidate
+// computation. Only a matchable sherd is eligible: sherds locked into a
+// confirmed group (grouped) or ruled out (excluded), as well as those still
+// awaiting features (undescribed), must not re-enter candidate results on
+// recompute — they are filtered out here so the matching service and the
+// engine share one notion of eligibility.
 func (s *Sherd) IsMatchCandidate() bool {
-	return s.Status != SherdExcluded && s.HasEdgeFeatures()
+	return s.Status == SherdMatchable && s.HasEdgeFeatures()
 }
